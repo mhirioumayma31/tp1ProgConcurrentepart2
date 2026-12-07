@@ -1,3 +1,4 @@
+
 package diningphilosophers;
 
 import java.util.Random;
@@ -5,10 +6,13 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class Philosopher extends Thread {
+
     private final static int delai = 1000;
+
     private final ChopStick myLeftStick;
     private final ChopStick myRightStick;
-    private boolean running = true;
+
+    private volatile boolean running = true;
 
     public Philosopher(String name, ChopStick left, ChopStick right) {
         super(name);
@@ -17,50 +21,80 @@ public class Philosopher extends Thread {
     }
 
     private void think() throws InterruptedException {
-        System.out.println("M."+this.getName()+" pense... ");
-        sleep(delai+new Random().nextInt(delai+1));
-        System.out.println("M."+this.getName()+" arrête de penser");
+        System.out.println("M." + getName() + " pense...");
+        sleep(delai + new Random().nextInt(delai + 1));
+        System.out.println("M." + getName() + " arrête de penser");
     }
 
     private void eat() throws InterruptedException {
-        System.out.println("M."+this.getName() + " mange...");
-        sleep(delai+new Random().nextInt(delai+1));
-        //System.out.println("M."+this.getName()+" arrête de manger");
+        System.out.println("M." + getName() + " mange...");
+        sleep(delai + new Random().nextInt(delai + 1));
+        System.out.println("M." + getName() + " arrête de manger");
     }
 
     @Override
     public void run() {
+
+        // Tous les philosophes prennent les baguettes
+        // dans le même ordre : numéro le plus petit d'abord.
+
+        ChopStick firstStick;
+        ChopStick secondStick;
+
+        if (myLeftStick.getNumber() < myRightStick.getNumber()) {
+            firstStick = myLeftStick;
+            secondStick = myRightStick;
+        } else {
+            firstStick = myRightStick;
+            secondStick = myLeftStick;
+        }
+
         while (running) {
+
+            boolean firstTaken = false;
+            boolean secondTaken = false;
+
             try {
+                // Phase 1 : acquisition des deux baguettes
                 think();
-                // Aléatoirement prendre la baguette de gauche puis de droite ou l'inverse
-                switch(new Random().nextInt(2)) {
-                    case 0:
-                        myLeftStick.take();
-                        think(); // pour augmenter la probabilité d'interblocage
-                        myRightStick.take();
-                        break;
-                    case 1:
-                        myRightStick.take();
-                        think(); // pour augmenter la probabilité d'interblocage
-                        myLeftStick.take();
-                }
-                // Si on arrive ici, on a pu "take" les 2 baguettes
+
+                firstStick.take();
+                firstTaken = true;
+
+                secondStick.take();
+                secondTaken = true;
+
+                // Le philosophe possède les deux baguettes
                 eat();
-                // On libère les baguettes :
-                myLeftStick.release();
-                myRightStick.release();
-                // try again
+
             } catch (InterruptedException ex) {
-                Logger.getLogger("Table").log(Level.SEVERE, "{0} Interrupted", this.getName());
+
+                running = false;
+
+                Logger.getLogger("Table").log(
+                    Level.INFO,
+                    "{0} Interrupted",
+                    getName()
+                );
+
+            } finally {
+
+                // Phase 2 : libération des baguettes
+
+                if (secondTaken) {
+                    secondStick.release();
+                }
+
+                if (firstTaken) {
+                    firstStick.release();
+                }
             }
         }
     }
 
-    // Permet d'interrompre le philosophe "proprement" :
-    // Il relachera ses baguettes avant de s'arrêter
+    // Arrêter le philosophe
     public void leaveTable() {
         running = false;
+        interrupt();
     }
-
 }

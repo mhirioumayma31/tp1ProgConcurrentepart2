@@ -25,6 +25,9 @@ public class ChopStick {
         iAmFree = true;
         notifyAll(); // On prévient ceux qui attendent que la baguette soit libre
     }
+     public int getNumber() {
+        return myNumber;
+    }
 
    @Override
     public String toString() {
